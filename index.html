@@ -147,11 +147,11 @@ textarea{height:110px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin
 </style>
 <div class="main">
   <div class="tabs">
-    <button type="button" class="tab on" id="tabMap" aria-pressed="true">Map</button>
-    <button type="button" class="tab" id="tabTable" aria-pressed="false">Table</button>
+    <button type="button" class="tab on" id="tabTable" aria-pressed="true">Table</button>
+    <button type="button" class="tab" id="tabMap" aria-pressed="false">Map</button>
   </div>
-  <div id="map" role="application" aria-label="Map of candidate pilot sites"></div>
-  <div id="tableView" hidden></div>
+  <div id="tableView"></div>
+  <div id="map" role="application" aria-label="Map of candidate pilot sites" hidden></div>
 </div>
 </div>
 
@@ -378,6 +378,7 @@ function linkList(links){
   return "<dt>Links</dt><dd>"+links.map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join(" · ")+"</dd>";
 }
 function detail(s){ return "<dl><dt>Data available</dt><dd>"+esc(s.data)+"</dd><dt>Expertise and data holders</dt><dd>"+esc(s.people)+"</dd>"+(s.deck?"<dt>Also in the meeting 2 deck</dt><dd>"+esc(s.deck)+"</dd>":"")+linkList(s.links)+"</dl>"; }
+var showView = function(){};
 var sitesLayer = L.layerGroup().addTo(map), siteButtons = [], listEl = document.getElementById("siteList"), siteNo = 0;
 SECTIONS.forEach(function(sec){
   var box = document.createElement("div");
@@ -404,6 +405,7 @@ SECTIONS.forEach(function(sec){
     b.type = "button"; b.className = "site";
     b.innerHTML = '<span class="num" style="background:'+G.color+'">'+s.no+"</span>"+esc(s.name)+"<small>"+esc(s.pts.map(function(p){return p.l;}).join(" · "))+"</small>";
     b.addEventListener("click",function(){
+      showView("map");
       siteButtons.forEach(function(x){x.classList.remove("active");}); b.classList.add("active");
       if(markers.length>1) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.6),{maxZoom:5});
       else map.setView(markers[0].getLatLng(),Math.max(map.getZoom(),4));
@@ -417,13 +419,15 @@ SECTIONS.forEach(function(sec){
 // Table view of the same sites
 (function(){
   var tv = document.getElementById("tableView"), tm = document.getElementById("tabMap"), tt = document.getElementById("tabTable"), mapEl = document.getElementById("map");
+  var mapShown = false;
   function show(which){
     var isMap = which === "map";
     mapEl.hidden = !isMap; tv.hidden = isMap;
     tm.classList.toggle("on",isMap); tt.classList.toggle("on",!isMap);
     tm.setAttribute("aria-pressed",String(isMap)); tt.setAttribute("aria-pressed",String(!isMap));
-    if(isMap) map.invalidateSize();
+    if(isMap){ map.invalidateSize(); if(!mapShown){ mapShown = true; map.fitBounds([[-58,-42],[74,285]]); } }
   }
+  showView = show;
   tm.addEventListener("click",function(){ show("map"); });
   tt.addEventListener("click",function(){ show("table"); });
   function links(ls){ return (ls||[]).map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join("<br>"); }
@@ -439,9 +443,10 @@ SECTIONS.forEach(function(sec){
     });
   });
   tv.innerHTML = h+"</tbody></table>";
+  show("table");
   tv.addEventListener("click",function(e){
     var b = e.target.closest(".go"); if(!b) return;
-    show("map"); var s = SITES[+b.getAttribute("data-site")]; if(s && s._btn) s._btn.click();
+    var s = SITES[+b.getAttribute("data-site")]; if(s && s._btn) s._btn.click(); else show("map");
   });
 })();
 
