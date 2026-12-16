@@ -71,7 +71,7 @@ textarea{height:110px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin
     <img class="logo" src="rle-logo.png" alt="IUCN Red List of Ecosystems">
     <div class="eyebrow">Deep-seabed feasibility study</div>
     <h1>Candidate pilot sites</h1>
-    <p class="lede">Task Force meeting 2, 17 December 2026. Sites, data, experts and links from the Suggested pilot sites input table.</p>
+    <p class="lede">Task Force meeting 2, 17 December 2026. Sites, data, experts and links from the Suggested pilot sites input table (file sites.csv).</p>
   </header>
   <div class="note">Site positions are approximate, placed from general knowledge for discussion. Please correct them. Other layers are switched on under Layers.</div>
 
@@ -184,96 +184,8 @@ var SECTIONS = [
  {id:"out", title:"Raised but outside the current shortlist", color:GROUPS["M3.1"].color, refs:[]}
 ];
 
-// Sites from the "Suggested pilot sites" input table. Coordinates are approximate.
-var SITES = [
- {sec:"sm", g:"M3.4", name:"Emperor Seamount chain (NW Pacific)",
-  data:"Spatial analysis of available data and model outputs in progress: fishing effort along the chain and coral/sponge habitat suitability. Target site of a new BBNJ ABMT project.",
-  people:"Se-Jong Ju (KIOST), offered to share the analysis. Cherisse Du Preez (DFO Canada). Data holders to consider: NPFC.",
-  links:[["2019 cruise (Schmidt Ocean Institute)","https://schmidtocean.org/cruise/deep-coral-diversity-emperor-seamounts2019/"],["Multibeam data","https://www.marine-geo.org/doi/10.26022/IEDA/329665"]],
-  pts:[{l:"Emperor Seamount chain", lat:41, lon:170.5}]},
- {sec:"sm", g:"M3.4", name:"North Pacific seamount chains, assessed together",
-  data:"Marcus-Wake, Magellan, Marshall; Emperor-Hawaiian; Cobb-Eickelberg, SGaan Kinghlas-Bowie. Studied for decades; EBSA descriptions for every chain, VME reviews for some. NE Pacific: in-situ data going back ~60 years, predictive models, quantified coral and sponge habitat loss from repeat surveys. Seamount extent mappable from global bathymetry (areas, not points).",
-  people:"Jeff Drazen (Univ. Hawaii).",
-  deck:"Cherisse Du Preez; DFO, NOAA, Haida Nation, NPFC, ISA.",
-  links:[["Open Canada dataset","https://open.canada.ca/data/en/dataset/32215c2d-833e-40e0-b7f6-2e145312d674"]],
-  pts:[{l:"SGaan Kinghlas-Bowie", lat:53.30, lon:-135.65},{l:"Cobb-Eickelberg", lat:46.77, lon:-130.80},{l:"Hawaiian chain", lat:23.5, lon:-164, dir:"top"},{l:"Marcus-Wake", lat:20.5, lon:160, dir:"top"},{l:"Magellan", lat:17, lon:152.5, dir:"bottom"},{l:"Marshall", lat:10, lon:168}]},
- {sec:"sm", g:"M3.4", name:"SW Pacific seamounts (Louisville Ridge, Lord Howe Rise)",
-  data:"Bottom-trawl impact data. Fishing pressure from Global Fishing Watch; RFMO bycatch data. Comparable seamount impact data exist in every ocean basin, so the approach could be replicated.",
-  people:"Lissette Victorero (DSCC / DOSI). Data holders to consider: SPRFMO, NIWA.",
-  links:[],
-  pts:[{l:"Louisville Ridge", lat:-38.5, lon:-167.5},{l:"Lord Howe Rise", lat:-30, lon:162}]},
- {sec:"sm", g:"M3.4", name:"Azores / Mid-Atlantic Ridge seamounts",
-  data:"Long-term data for some areas; studies of future climate projections.",
-  people:"Beatriz Vinha (Oceano Azul Foundation). Ana Colaço (Univ. Azores).",
-  links:[["Azores seamount distribution","https://demo.georchestra.org/geonetwork/srv/api/records/2687a715-53f3-4bb1-aa1c-9a7f34ee7f29"]],
-  pts:[{l:"Azores seamounts", lat:38.55, lon:-29.04, dir:"top"}]},
-
- {sec:"ch", g:"M3.7", name:"Mid-Atlantic Ridge vent fields (incl. Azores)",
-  data:"Data from exploration contractors and research cruises. Long-term observatory monitoring of biodiversity and functioning at a few vents (within MPAs).",
-  people:"Ana Colaço, Sabine Gollner (NIOZ), Se-Jong Ju, Beatriz Vinha. Elin Thomas, Julia Beneti (species Red List of vent endemics). Data holders to consider: EMSO-Azores observatory.",
-  links:[],
-  pts:[{l:"MAR vents (Lucky Strike)", lat:37.29, lon:-32.28}]},
- {sec:"ch", g:"M3.7", name:"Indian Ocean ridge vents (e.g. Southwest Indian Ridge)",
-  data:"Contractor baseline data.",
-  people:"Se-Jong Ju, Elin Thomas.",
-  deck:"Slow-spreading ridge as a contrast; new data from a January cruise. Diva Amon.",
-  links:[],
-  pts:[{l:"SWIR vents (Longqi)", lat:-37.78, lon:49.65}]},
- {sec:"ch", g:"M3.7", name:"East Pacific Rise vents",
-  data:"Fast-spreading ridge with no exploration contracts: a contrast in threats and dynamics.",
-  people:"Elin Thomas.",
-  links:[],
-  pts:[{l:"East Pacific Rise (9°50′N)", lat:9.83, lon:-104.29}]},
- {sec:"ch", g:"M3.7", name:"South China Sea cold seeps",
-  data:"Well characterised; much recent research.",
-  people:"Elin Thomas.",
-  deck:"CliMetS (Pei-Yuan Qian).",
-  links:[],
-  pts:[{l:"Site F seep", lat:22.12, lon:119.29},{l:"Haima seep", lat:16.73, lon:110.46}]},
- {sec:"ch", g:"M3.7", name:"Norwegian vents, seeps and mud volcanoes",
-  data:"Already assessed in the Norwegian national Red List of ecosystems, which allows comparison of national and pilot results.",
-  people:"Anne Helene Solberg Tandberg (Univ. Museum of Bergen).",
-  links:[["Norwegian Red List of ecosystems 2025","https://lister.artsdatabanken.no/naturtyper/2025"]],
-  pts:[{l:"Håkon Mosby mud volcano", lat:72.00, lon:14.73},{l:"Loki's Castle vents", lat:73.55, lon:8.15}]},
- {sec:"ch", g:"M3.7", name:"NE Pacific cold seeps (Pacific Canada margin)",
-  data:"Widespread along the slope; overlap with slope and canyons; carbonate ridges tens of km long.",
-  people:"Cherisse Du Preez (DFO Canada).",
-  deck:"Long-term monitoring at Hydrate Ridge. Lisa Levin.",
-  links:[],
-  pts:[{l:"Pacific Canada margin seeps", lat:48.67, lon:-126.85, dir:"left"},{l:"Hydrate Ridge", lat:44.57, lon:-125.15, dir:"left"}]},
-
- {sec:"ab", g:"M3.3", name:"Clarion-Clipperton Zone nodule fields",
-  data:"Possibly a sub-area, e.g. eastern or western CCZ. Extensive contractor baseline data (ISA DeepData); test-mining impact studies; APEIs. High faunal variability, few indicator taxa.",
-  people:"Muriel Rabone (NHM London), Jesse van der Grient and Sabine Gollner (NIOZ), Loïc Van Audenhaege (NOC), Jeff Drazen (Univ. Hawaii), Se-Jong Ju (KIOST). Agnes Wangui Muthumbi (soft-sediment meiofauna); Sergio Cambronero (Eastern Tropical North Pacific).",
-  deck:"Diva Amon.",
-  links:[["ISA DeepData","https://isa.org.jm/deepdata-database/"]],
-  pts:[{l:"Clarion-Clipperton Zone", lat:12.5, lon:-135}]},
- {sec:"ab", g:"M3.3", name:"Porcupine Abyssal Plain (NE Atlantic)",
-  data:"Long-term observatory time series.",
-  people:"Suggested by Ana Colaço; Loïc Van Audenhaege (NOC). Data holder: NOC (PAP sustained observatory).",
-  links:[["PAP observatory outputs","https://projects.noc.ac.uk/pap/outputs"]],
-  pts:[{l:"Porcupine Abyssal Plain", lat:48.83, lon:-16.50}]},
- {sec:"ab", g:"M3.3", name:"Station M (NE Pacific)",
-  data:"Long-term observatory time series. Access to the datasets not found yet.",
-  people:"Suggested by Ana Colaço. Data holder: MBARI.",
-  deck:"MBARI contact: Ken Smith.",
-  links:[["Station M (MBARI)","https://www.mbari.org/technology/station-m/"]],
-  pts:[{l:"Station M", lat:34.83, lon:-123.0}]},
-
- {sec:"cn", g:"M3.2", name:"No specific site proposed",
-  data:"Examples: canyons off New Zealand and western North America; Pacific Canada; South Africa. Some canyons still fished. Forthcoming npj Biodiversity paper on canyons as climate refugia. South African canyons covered by national ecosystem mapping and assessments.",
-  people:"Paul Snelgrove (Memorial Univ.), Jeff Drazen. Luther Adams and Natasha Besseling (South African national assessments). Cherisse Du Preez.",
-  links:[], pts:[]},
-
- {sec:"out", g:"M3.1", name:"North Atlantic continental slopes (M3.1)",
-  data:"Trawled since the 1960s–70s; considerably more data than for most shortlisted groups.",
-  people:"Jeff Drazen, Paul Snelgrove.",
-  links:[], pts:[]},
- {sec:"out", g:"M3.5", name:"Deep-water biogenic habitats (M3.5)",
-  data:"Cold-water coral reefs, sponge aggregations. Threatened by trawling now; OSPAR assessments of extent, condition and threats; Mediterranean VME database (GFCM).",
-  people:"Ana Colaço, Pilar Marín.",
-  links:[], pts:[]}
-];
+// Sites are read from sites.csv (one row per site), so they can be edited without touching this code.
+var SITES = [];
 
 // Indicative extents so large sites are not shown as a point only. Editable starting shapes.
 var STARTERS = [
@@ -380,6 +292,7 @@ function linkList(links){
 function detail(s){ return "<dl><dt>Data available</dt><dd>"+esc(s.data)+"</dd><dt>Expertise and data holders</dt><dd>"+esc(s.people)+"</dd>"+(s.deck?"<dt>Also in the meeting 2 deck</dt><dd>"+esc(s.deck)+"</dd>":"")+linkList(s.links)+"</dl>"; }
 var showView = function(){};
 var sitesLayer = L.layerGroup().addTo(map), siteButtons = [], listEl = document.getElementById("siteList"), siteNo = 0;
+function buildSiteList(){
 SECTIONS.forEach(function(sec){
   var box = document.createElement("div");
   box.className = "group";
@@ -415,6 +328,7 @@ SECTIONS.forEach(function(sec){
   });
   listEl.appendChild(box);
 });
+}
 
 // Table view of the same sites
 (function(){
@@ -431,6 +345,7 @@ SECTIONS.forEach(function(sec){
   tm.addEventListener("click",function(){ show("map"); });
   tt.addEventListener("click",function(){ show("table"); });
   function links(ls){ return (ls||[]).map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join("<br>"); }
+  window.__buildTable = function(){
   var h = "<table><thead><tr><th>No.</th><th>Proposed site</th><th>EFG</th><th>Data available</th><th>Expertise and data holders</th><th>Links</th></tr></thead><tbody>";
   SECTIONS.forEach(function(sec){
     h += '<tr class="sec"><td colspan="6"><span class="dot" style="display:inline-block;vertical-align:-1px;margin-right:8px;background:'+sec.color+'"></span>'+esc(sec.title)+
@@ -443,12 +358,77 @@ SECTIONS.forEach(function(sec){
     });
   });
   tv.innerHTML = h+"</tbody></table>";
+  };
+  tv.innerHTML = '<p class="status" style="padding:16px 0">Loading the sites table…</p>';
   show("table");
   tv.addEventListener("click",function(e){
     var b = e.target.closest(".go"); if(!b) return;
     var s = SITES[+b.getAttribute("data-site")]; if(s && s._btn) s._btn.click(); else show("map");
   });
 })();
+
+// Read sites.csv: comma or semicolon separated, quoted cells allowed
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,"");
+  var first = text.split(/\r?\n/)[0], delim = (first.split(";").length > first.split(",").length) ? ";" : ",";
+  var rows = [], row = [], cell = "", q = false, i, c;
+  for(i=0;i<text.length;i++){
+    c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if(c === '"') q = true;
+    else if(c === delim){ row.push(cell); cell = ""; }
+    else if(c === "\n" || c === "\r"){ if(c === "\r" && text[i+1] === "\n") i++; row.push(cell); cell = ""; if(row.some(function(v){return v.trim() !== "";})) rows.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if(row.some(function(v){return v.trim() !== "";})) rows.push(row);
+  var head = rows.shift().map(function(h){return h.trim().toLowerCase();});
+  return rows.map(function(r){ var o = {}; head.forEach(function(h,k){ o[h] = (r[k]||"").trim(); }); return o; });
+}
+function num(v){ return parseFloat(String(v).replace(",",".")); }
+var SECKEY = {seamounts:"sm",chemosynthetic:"ch",abyssal:"ab",canyons:"cn","outside shortlist":"out"};
+fetch("sites.csv").then(function(r){ if(!r.ok) throw new Error("missing"); return r.text(); }).then(function(text){
+  var problems = [];
+  SITES = parseCSV(text).map(function(o,idx){
+    var sec = SECKEY[(o.section||"").toLowerCase()], g = (o.efg||"").toUpperCase();
+    if(!sec || !GROUPS[g]){ problems.push("row "+(idx+2)+" (section or efg not recognised)"); return null; }
+    var links = (o.links||"").split(";").map(function(x){ var a = x.split("|"); return a.length >= 2 && /^https:\/\//.test(a[1].trim()) ? [a[0].trim(), a.slice(1).join("|").trim()] : null; }).filter(Boolean);
+    var pts = (o.points||"").split(";").map(function(x){ var a = x.split("|").map(function(v){return v.trim();});
+      if(a.length < 3) return null; var la = num(a[1]), lo = num(a[2]);
+      if(!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)){ problems.push("row "+(idx+2)+" (coordinates of "+a[0]+")"); return null; }
+      return {l:a[0], lat:la, lon:lo, dir:a[3]||""}; }).filter(Boolean);
+    return {sec:sec, g:g, name:o.site||"", data:o.data_available||"", people:o.expertise||"", deck:o.also_in_deck||"", links:links, pts:pts};
+  }).filter(Boolean);
+  buildSiteList(); window.__buildTable();
+  if(problems.length){ var n = document.createElement("div"); n.className = "note"; n.textContent = "Some entries in sites.csv were skipped: "+problems.join("; ")+"."; listEl.parentNode.insertBefore(n,listEl); }
+}).catch(function(){
+  listEl.textContent = "The sites table (sites.csv) could not be loaded.";
+  document.getElementById("tableView").textContent = "The sites table (sites.csv) could not be loaded. Check that the file is in the same folder as this page.";
+});
+
+// Extra map layers listed in layers.json: [{"file":"name.geojson","name":"Label","color":"#2F6FB5","on":false}]
+fetch("layers.json").then(function(r){ if(!r.ok) throw new Error("none"); return r.json(); }).then(function(list){
+  (Array.isArray(list) ? list : []).forEach(function(cfg,k){
+    if(!cfg || !/^[\w.\- ]+\.(geo)?json$/i.test(String(cfg.file||""))) return;
+    var color = /^#[0-9a-f]{6}$/i.test(cfg.color||"") ? cfg.color : "#2F6FB5", grp = L.layerGroup(), lab = document.createElement("label"), cb = document.createElement("input"), tx = document.createElement("span");
+    lab.className = "check"; cb.type = "checkbox"; cb.id = "lyrExtra"+k; cb.checked = !!cfg.on; tx.textContent = String(cfg.name || cfg.file);
+    lab.appendChild(cb); lab.appendChild(tx); document.getElementById("layerList").appendChild(lab);
+    var loaded = false;
+    function load(){
+      if(loaded) return; loaded = true;
+      fetch(cfg.file).then(function(r){return r.json();}).then(function(gj){
+        [0,360].forEach(function(off){
+          L.geoJSON(gj,{pane:"context",pmIgnore:true,coordsToLatLng:function(c){return L.latLng(c[1],c[0]+off);},
+            style:{color:color,weight:1.2,fillColor:color,fillOpacity:.15},
+            pointToLayer:function(ft,ll){return L.circleMarker(ll,{radius:3,color:color,weight:1,fillOpacity:.8,pane:"context",pmIgnore:true});},
+            onEachFeature:function(ft,ly){ var pr = ft.properties||{}, keys = Object.keys(pr).slice(0,8), div = document.createElement("div");
+              keys.forEach(function(key){ var r = document.createElement("div"); r.textContent = key+": "+pr[key]; div.appendChild(r); }); if(keys.length) ly.bindPopup(div); }}).addTo(grp);
+        });
+      }).catch(function(){ tx.textContent += " (file could not be loaded)"; });
+    }
+    cb.addEventListener("change",function(){ if(cb.checked){ load(); map.addLayer(grp); } else map.removeLayer(grp); });
+    if(cb.checked){ load(); map.addLayer(grp); }
+  });
+}).catch(function(){});
 
 // Legend and cursor position
 var legend = L.control({position:"bottomleft"});
