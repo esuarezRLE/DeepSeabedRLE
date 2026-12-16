@@ -1,7 +1,7 @@
 # Deep-seabed RLE feasibility study: suggested pilot sites
 
 Table and interactive map of the suggested pilot sites for the IUCN Deep-Seabed Red List of Ecosystems feasibility study.
-The page only works through its web address (GitHub Pages), not by opening `index.html` from a folder.
+Link: (https://esuarezrle.github.io/DeepSeabedRLE/)
 
 ## How to edit the sites (no code needed)
 
