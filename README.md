@@ -2,6 +2,7 @@
 
 Interactive map of candidate pilot sites for the IUCN Deep-Seabed Red List of Ecosystems feasibility study.
 Link to Google folder for reference material: https://drive.google.com/drive/folders/1uENeZAxQzS6W-g4kUsW1dMjfTsmNFdCa?usp=sharing 
+Explorer link: https://esuarezrle.github.io/DeepSeabedRLE/
 
 ## Interactive map data sources
 - Land: Natural Earth.
