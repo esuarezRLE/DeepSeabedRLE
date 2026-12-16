@@ -4,28 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deep-seabed RLE pilot sites map</title>
-<meta name="claude:search" content="Interactive world map of the candidate pilot sites for the Deep-Seabed Red List of Ecosystems feasibility study, grouped by ecosystem functional group (seamounts, chemosynthetic ecosystems, abyssal plains). Viewers click sites for data and experts, draw and name candidate ecosystem unit polygons, and copy them as GeoJSON. Pacific-centred dark ocean map with a side panel.">
+<meta name="claude:search" content="Interactive world map of the candidate pilot sites for the Deep-Seabed Red List of Ecosystems feasibility study, grouped by ecosystem functional group (seamounts, chemosynthetic ecosystems, abyssal plains). Viewers click sites for data and experts, draw and name candidate ecosystem unit polygons, and copy them as GeoJSON. Pacific-centred map in IUCN Red List of Ecosystems branding with a side panel.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Source+Sans+3:wght@400;600&display=swap">
 <style>
 /* Layout: side panel (sites, layers, drawn units) + full-height Pacific-centred map. */
 :root{
-  --bg:#f6f8f9; --panel:#ffffff; --ink:#14252f; --muted:#5b6b75; --line:#dbe2e6; --accent:#0b6e8a;
-  --ocean:#10314d; --land:#42586a; --grat:#ffffff1f;
-  --seamount:#f2b134; --chemo:#ff7a6b; --abyssal:#7fe3c4; --drawn:#fff27a;
-  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --navy:#00183A; --bg:#F3F5F8; --panel:#FFFFFF; --ink:#0B1B33; --muted:#5B6678; --line:#DCE2EA; --accent:#C60000; --chip:#EEF2F6;
+  --ocean:#DCE6EE; --land:#FBFBF9; --grat:#00183a14;
+  --seamount:#7A4FBF; --chemo:#D6336C; --abyssal:#0E7C86; --drawn:#00183A;
+  --f-display:"Kanit","Trebuchet MS",sans-serif;
+  --font:"Source Sans 3","Segoe UI",Helvetica,Arial,sans-serif;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1a22;--panel:#15232d;--ink:#e6eef2;--muted:#9bb0bb;--line:#2a3b46;--accent:#5cc3de;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1a22;--panel:#15232d;--ink:#e6eef2;--muted:#9bb0bb;--line:#2a3b46;--accent:#5cc3de;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
 *{box-sizing:border-box}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .app{display:grid;grid-template-columns:350px 1fr;height:100%}
-@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:58vh auto;height:auto}.panel{order:2;max-height:none!important}#map{order:1}}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}.panel{order:2;max-height:none!important}.main{order:1;height:72vh}}
 </style>
 </head>
 <body>
@@ -33,18 +33,24 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 <style>
 .panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;max-height:100vh;padding:18px 16px 24px;display:flex;flex-direction:column;gap:18px}
-.panel h1{font-size:18px;line-height:1.25;margin:0;font-weight:600;text-wrap:balance}
-.panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
+.logo{height:48px;width:auto;display:block;margin-bottom:12px}
+.eyebrow{font-family:var(--f-display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:500}
+.panel h1{font-family:var(--f-display);font-size:22px;line-height:1.15;margin:2px 0 0;font-weight:600;text-wrap:balance}
+.panel h2{font-family:var(--f-display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
 .lede{color:var(--muted);margin:6px 0 0}
-.note{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;padding:8px 10px;font-size:13px}
+.note{background:var(--chip);border-radius:8px;padding:8px 10px;font-size:13px}
 .group{margin-bottom:10px}
 .group-head{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:2px}
-.dot{width:11px;height:11px;border-radius:50%;flex:none;border:1.5px solid #0b1a24}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:1.5px solid #fff;box-shadow:0 0 0 1px #00183a55}
 .site{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 8px 5px 19px;cursor:pointer}
-.site:hover,.site.active{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.site:hover,.site.active{background:var(--chip)}
 .site small{display:block;color:var(--muted)}
+.site{position:relative;padding-left:34px!important}
+.site .num{position:absolute;left:6px;top:6px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;font:600 12px/1 var(--font);border:2px solid #fff;box-shadow:0 0 0 1px #00183a55;box-sizing:border-box}
+.num-wrap{background:none;border:0}
 .refs{font-size:12px;color:var(--muted);padding:0 8px 4px 19px}
-.panel a{color:var(--accent)}
+.panel a{color:var(--navy)}
 .nosite{padding:5px 8px 5px 19px}
 .nosite summary{cursor:pointer}
 .nosite summary small{display:block;color:var(--muted)}
@@ -53,35 +59,37 @@ button,input,select,textarea{font:inherit;color:inherit}
 .unit{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
 .unit input,.unit select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
 .unit .meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-.unit .meta button{background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+.unit .meta button{background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer;padding:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.btn{background:var(--accent);color:var(--panel);border:0;border-radius:6px;padding:7px 11px;cursor:pointer;font-weight:500}
-.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:7px 11px;cursor:pointer;font-weight:500}
+.btn.ghost{background:none;color:var(--navy);border:1px solid var(--navy)}
 .empty,.status{color:var(--muted);font-size:13px}
 textarea{height:110px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-top:8px;resize:vertical}
 </style>
 <aside class="panel">
   <header>
-    <h1>Deep-seabed Red List of Ecosystems: candidate pilot sites</h1>
+    <img class="logo" src="rle-logo.png" alt="IUCN Red List of Ecosystems">
+    <div class="eyebrow">Deep-seabed feasibility study</div>
+    <h1>Candidate pilot sites</h1>
     <p class="lede">Task Force meeting 2, 17 December 2026. Sites, data, experts and links from the Suggested pilot sites input table.</p>
   </header>
-  <div class="note">Site positions are approximate, placed from general knowledge for discussion. Please correct them. Dashed shapes are indicative extents, not proposed ecosystem units.</div>
+  <div class="note">Site positions are approximate, placed from general knowledge for discussion. Please correct them. Other layers are switched on under Layers.</div>
 
   <section>
-    <h2>Candidate sites</h2>
+    <h2>Suggested sites</h2>
     <div id="siteList"></div>
   </section>
 
   <section>
     <h2>Layers</h2>
     <div id="layerList">
-      <label class="check"><input type="checkbox" id="lyrSites" checked> Candidate sites</label>
+      <label class="check"><input type="checkbox" id="lyrSites" checked> Suggested sites</label>
       <label class="check"><input type="checkbox" id="lyrUnits" checked> Drawn units</label>
-      <label class="check"><input type="checkbox" id="lyrEez" checked> National waters (EEZ, 200 NM)</label>
-      <label class="check"><input type="checkbox" id="lyrContracts" checked> ISA exploration contract areas (nodules, sulphides, crusts)</label>
-      <label class="check"><input type="checkbox" id="lyrApei" checked> ISA protected areas (APEIs), Clarion-Clipperton Zone</label>
-      <label class="check"><input type="checkbox" id="lyrSmt" checked> Predicted seamounts (Yesson et al. 2011)</label>
-      <label class="check"><input type="checkbox" id="lyrVents" checked> Known vent fields (InterRidge v3.4, 2020)</label>
+      <label class="check"><input type="checkbox" id="lyrEez"> National waters (EEZ, 200 NM)</label>
+      <label class="check"><input type="checkbox" id="lyrContracts"> ISA exploration contract areas (nodules, sulphides, crusts)</label>
+      <label class="check"><input type="checkbox" id="lyrApei"> ISA protected areas (APEIs), Clarion-Clipperton Zone</label>
+      <label class="check"><input type="checkbox" id="lyrSmt"> Predicted seamounts (Yesson et al. 2011)</label>
+      <label class="check"><input type="checkbox" id="lyrVents"> Known vent fields (InterRidge v3.4, 2020)</label>
       <label class="check"><input type="checkbox" id="lyrGrat" checked> Graticule (30°)</label>
     </div>
     <div class="btns" style="margin-top:8px">
@@ -110,20 +118,41 @@ textarea{height:110px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin
 </aside>
 
 <style>
+.main{display:grid;grid-template-rows:auto 1fr;min-height:0;min-width:0;height:100%}
+.tabs{display:flex;gap:4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{font:600 13px var(--font);color:var(--muted);background:none;border:0;border-radius:999px;padding:6px 16px;cursor:pointer}
+.tab.on{background:var(--navy);color:#fff}
+#tableView{overflow:auto;background:var(--panel);padding:0 16px 24px}
+#tableView table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+#tableView th{position:sticky;top:0;background:var(--panel);text-align:left;font-family:var(--f-display);font-weight:500;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 8px;border-bottom:2px solid var(--navy)}
+#tableView td{vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+#tableView tr.sec td{background:var(--chip);font-family:var(--f-display);font-weight:500;font-size:14px}
+#tableView tr.sec small{display:block;font:400 12px var(--font);color:var(--muted);margin-top:2px}
+#tableView a{color:var(--navy)}
+#tableView td:first-child{white-space:nowrap}
+#tableView .deck{display:block;color:var(--muted);margin-top:4px}
+#tableView .go{background:none;border:0;padding:0;cursor:pointer;display:block;margin-top:4px;color:var(--navy);text-decoration:underline;font:inherit;font-size:12px}
 #map{height:100%;min-height:320px;background:var(--ocean);font-family:var(--font)}
 .leaflet-container{font:13px/1.4 var(--font)}
-.ocean-label{color:#ffffff66;font-size:13px;letter-spacing:.25em;text-transform:uppercase;white-space:nowrap;pointer-events:none;text-align:center}
-.site-label{color:#fff;font-size:11.5px;font-weight:500;white-space:nowrap;text-shadow:0 0 3px #0b1a24,0 0 3px #0b1a24,0 0 2px #0b1a24;pointer-events:none}
+.ocean-label{color:#00183a59;font-family:var(--f-display);font-size:13px;letter-spacing:.25em;text-transform:uppercase;white-space:nowrap;pointer-events:none;text-align:center}
+.site-label{color:#00183A;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff;pointer-events:none}
 .leaflet-tooltip.site-label{background:none;border:0;box-shadow:none;padding:0}
 .leaflet-tooltip.site-label::before{display:none}
-.pop h3{margin:0 0 2px;font-size:14px}
+.pop h3{margin:0 0 2px;font-size:15px;font-family:var(--f-display);font-weight:500;line-height:1.2}
 .pop .efg{font-size:12px;color:#5b6b75;margin-bottom:6px}
 .pop dl{margin:0}.pop dt{font-weight:600;font-size:12px;margin-top:5px}.pop dd{margin:0}
-.coords{background:#0b1a24cc;color:#fff;padding:3px 8px;border-radius:5px;font-size:12px;font-variant-numeric:tabular-nums}
-.legend{background:#0b1a24cc;color:#fff;padding:7px 10px;border-radius:6px;font-size:12px;display:grid;gap:3px}
+.coords{background:#ffffffe6;color:#0B1B33;border:1px solid #DCE2EA;padding:3px 8px;border-radius:5px;font-size:12px;font-variant-numeric:tabular-nums}
+.legend{background:#ffffffe6;color:#0B1B33;border:1px solid #DCE2EA;padding:7px 10px;border-radius:6px;font-size:12px;display:grid;gap:3px}
 .legend span{display:flex;align-items:center;gap:7px}
 </style>
-<div id="map" role="application" aria-label="Map of candidate pilot sites"></div>
+<div class="main">
+  <div class="tabs">
+    <button type="button" class="tab on" id="tabMap" aria-pressed="true">Map</button>
+    <button type="button" class="tab" id="tabTable" aria-pressed="false">Table</button>
+  </div>
+  <div id="map" role="application" aria-label="Map of candidate pilot sites"></div>
+  <div id="tableView" hidden></div>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -138,9 +167,9 @@ var GROUPS = {
   "M3.4": {name:"Seamounts, ridges and plateaus", color:tok("--seamount")},
   "M3.7": {name:"Chemosynthetic-based ecosystems", color:tok("--chemo")},
   "M3.3": {name:"Abyssal plains", color:tok("--abyssal")},
-  "M3.2": {name:"Submarine canyons", color:"#c9a6ff"},
-  "M3.1": {name:"Continental and island slopes", color:"#9fb0ba"},
-  "M3.5": {name:"Deepwater biogenic beds", color:"#9fb0ba"}
+  "M3.2": {name:"Submarine canyons", color:"#2F6FB5"},
+  "M3.1": {name:"Continental and island slopes", color:"#8A94A3"},
+  "M3.5": {name:"Deepwater biogenic beds", color:"#8A94A3"}
 };
 var SECTIONS = [
  {id:"sm", title:"M3.4 Seamounts, ridges and plateaus", color:GROUPS["M3.4"].color, refs:[
@@ -269,8 +298,8 @@ var landRenderer = L.canvas({pane:"land"});
 
 // Graticule
 var grat = L.layerGroup().addTo(map), i;
-for(i=-240;i<=480;i+=30) L.polyline([[-85,i],[85,i]],{color:"#fff",weight:1,opacity:.1,interactive:false,pmIgnore:true}).addTo(grat);
-for(i=-60;i<=60;i+=30) L.polyline([[i,-240],[i,480]],{color:"#fff",weight:1,opacity:i===0?.25:.1,interactive:false,pmIgnore:true}).addTo(grat);
+for(i=-240;i<=480;i+=30) L.polyline([[-85,i],[85,i]],{color:"#00183A",weight:1,opacity:.08,interactive:false,pmIgnore:true}).addTo(grat);
+for(i=-60;i<=60;i+=30) L.polyline([[i,-240],[i,480]],{color:"#00183A",weight:1,opacity:i===0?.2:.08,interactive:false,pmIgnore:true}).addTo(grat);
 
 // Land (own file, drawn three times so the map can be panned across the Pacific)
 fetch("land.json").then(function(r){return r.json();}).then(function(geom){
@@ -284,54 +313,54 @@ fetch("land.json").then(function(r){return r.json();}).then(function(geom){
 // Built-in context layers (own files)
 map.createPane("eez").style.zIndex = 240;
 map.getPane("land").style.pointerEvents = "none";
-var eezLayer = L.layerGroup().addTo(map), apeiLayer = L.layerGroup().addTo(map);
+var eezLayer = L.layerGroup(), apeiLayer = L.layerGroup();
 function shifted(off){ return function(c){ return L.latLng(c[1],c[0]+off); }; }
 fetch("eez.json").then(function(r){return r.json();}).then(function(gj){
   [0,360].forEach(function(off){
     L.geoJSON(gj,{pane:"eez",pmIgnore:true,coordsToLatLng:shifted(off),
-      style:{stroke:false,fillColor:"#ffffff",fillOpacity:.07},
+      style:{stroke:false,fillColor:"#00183A",fillOpacity:.05},
       onEachFeature:function(f,ly){ ly.bindTooltip(String(f.properties.GEONAME||"EEZ"),{sticky:true,opacity:.9}); }}).addTo(eezLayer);
   });
 }).catch(function(){});
 fetch("eezlines.json").then(function(r){return r.json();}).then(function(gj){
   [0,360].forEach(function(off){
     L.geoJSON(gj,{pane:"eez",pmIgnore:true,interactive:false,coordsToLatLng:shifted(off),
-      style:{color:"#ffffff",weight:.8,opacity:.45,fill:false}}).addTo(eezLayer);
+      style:{color:"#00183A",weight:.7,opacity:.4,fill:false}}).addTo(eezLayer);
   });
 }).catch(function(){});
 fetch("apei.json").then(function(r){return r.json();}).then(function(gj){
   L.geoJSON(gj,{pane:"context",pmIgnore:true,coordsToLatLng:function(c){return L.latLng(c[1],dlon(c[0]));},
-    style:{color:"#6ee7a0",weight:1.3,fillColor:"#6ee7a0",fillOpacity:.14},
+    style:{color:"#1E8E5A",weight:1.3,fillColor:"#1E8E5A",fillOpacity:.14},
     onEachFeature:function(f,ly){ var p=f.properties; ly.bindTooltip(String(p.Remarks)+" · "+Number(p.AreaKM2).toLocaleString("en")+" km² · "+String(p.Status),{sticky:true,opacity:.9}); }}).addTo(apeiLayer);
 }).catch(function(){});
-var contractsLayer = L.layerGroup().addTo(map), MINERALS = {PMN:"polymetallic nodules",PMS:"polymetallic sulphides",CRFC:"cobalt-rich ferromanganese crusts"};
+var contractsLayer = L.layerGroup(), MINERALS = {PMN:"polymetallic nodules",PMS:"polymetallic sulphides",CRFC:"cobalt-rich ferromanganese crusts"};
 fetch("contracts.json").then(function(r){return r.json();}).then(function(gj){
   function tip(p){ return "<b>"+esc(p.ContractID)+"</b><br>"+esc(MINERALS[p.mineral]||p.mineral)+"<br>"+esc(p.AreaType)+" · "+esc(p.Status)+" · "+Number(p.AreaKM2).toLocaleString("en")+" km²"+(p.n>1?" in "+p.n+" blocks or parts":""); }
   L.geoJSON(gj,{pane:"context",pmIgnore:true,coordsToLatLng:function(c){return L.latLng(c[1],dlon(c[0]));},
-    style:{color:"#c3a8ff",weight:1.2,fillColor:"#c3a8ff",fillOpacity:.22},
+    style:{color:"#9A6A00",weight:1.2,fillColor:"#9A6A00",fillOpacity:.22},
     onEachFeature:function(f,ly){ ly.bindTooltip(tip(f.properties),{sticky:true,opacity:.95}); }}).addTo(contractsLayer);
   gj.features.forEach(function(f){
     var p = f.properties; if(p.mineral === "PMN") return;
-    L.circleMarker([p.cy,dlon(p.cx)],{pane:"context",pmIgnore:true,radius:5,weight:1.5,color:"#c3a8ff",fillColor:"#c3a8ff",fillOpacity:.15})
+    L.circleMarker([p.cy,dlon(p.cx)],{pane:"context",pmIgnore:true,radius:5,weight:1.5,color:"#9A6A00",fillColor:"#9A6A00",fillOpacity:.15})
       .bindTooltip(tip(p)+"<br>Blocks are small: zoom in to see them",{sticky:true,opacity:.95}).addTo(contractsLayer);
   });
 }).catch(function(){});
 map.createPane("seamounts").style.zIndex = 260;
 map.getPane("seamounts").style.pointerEvents = "none";
-var smtLayer = L.layerGroup().addTo(map), smtRenderer = L.canvas({pane:"seamounts",padding:0.2});
+var smtLayer = L.layerGroup(), smtRenderer = L.canvas({pane:"seamounts",padding:0.2});
 fetch("seamounts.json").then(function(r){return r.json();}).then(function(a){
   for(var k=0;k<a.length;k+=3){
     var shallow = a[k+2] < 1500;
     L.circleMarker([a[k+1],dlon(a[k])],{renderer:smtRenderer,pane:"seamounts",interactive:false,pmIgnore:true,radius:shallow?1.3:1,
-      stroke:false,fillColor:shallow?"#ffd277":"#c79a4a",fillOpacity:shallow?0.6:0.28}).addTo(smtLayer);
+      stroke:false,fillColor:"#7A4FBF",fillOpacity:shallow?0.55:0.22}).addTo(smtLayer);
   }
 }).catch(function(){});
-var ventsLayer = L.layerGroup().addTo(map);
+var ventsLayer = L.layerGroup();
 fetch("vents.json").then(function(r){return r.json();}).then(function(rows){
   rows.forEach(function(v){
     var conf = v.a === "active, confirmed", inact = v.a === "inactive";
     var m = L.circleMarker([v.lat,dlon(v.lon)],{pane:"context",pmIgnore:true,radius:2.6,weight:1,
-      color:inact?"#9fb0ba":"#ff9d91",fillColor:inact?"#9fb0ba":"#ff9d91",fillOpacity:conf?0.9:0.15});
+      color:inact?"#8A94A3":"#D6336C",fillColor:inact?"#8A94A3":"#D6336C",fillOpacity:conf?0.75:0.1});
     m.bindTooltip("<b>"+esc(v.n)+"</b><br>"+esc(v.a)+" · "+esc(v.r)+"<br>"+esc(v.t)+(v.s&&v.s!=="NA"?", "+esc(v.s)+" mm/yr":"")+
       (v.d&&v.d!=="NA"?"<br>Depth "+esc(v.d)+" m":"")+(v.j?"<br>Jurisdiction: "+esc(v.j):""),{sticky:true,opacity:.95});
     m.addTo(ventsLayer);
@@ -349,7 +378,7 @@ function linkList(links){
   return "<dt>Links</dt><dd>"+links.map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join(" · ")+"</dd>";
 }
 function detail(s){ return "<dl><dt>Data available</dt><dd>"+esc(s.data)+"</dd><dt>Expertise and data holders</dt><dd>"+esc(s.people)+"</dd>"+(s.deck?"<dt>Also in the meeting 2 deck</dt><dd>"+esc(s.deck)+"</dd>":"")+linkList(s.links)+"</dl>"; }
-var sitesLayer = L.layerGroup().addTo(map), siteButtons = [], listEl = document.getElementById("siteList");
+var sitesLayer = L.layerGroup().addTo(map), siteButtons = [], listEl = document.getElementById("siteList"), siteNo = 0;
 SECTIONS.forEach(function(sec){
   var box = document.createElement("div");
   box.className = "group";
@@ -362,38 +391,71 @@ SECTIONS.forEach(function(sec){
       d.innerHTML = "<summary>"+esc(s.name)+"<small>Not on the map</small></summary>"+'<div class="pop">'+detail(s)+"</div>";
       box.appendChild(d); return;
     }
+    s.no = ++siteNo;
     var markers = s.pts.map(function(p){
-      var m = L.circleMarker([p.lat,dlon(p.lon)],{radius:7,color:"#0b1a24",weight:1.5,fillColor:G.color,fillOpacity:1,pmIgnore:true});
-      m.bindTooltip(p.l,{permanent:true,direction:p.dir||"right",offset:p.dir==="top"?[0,-8]:(p.dir==="bottom"?[0,8]:(p.dir==="left"?[-9,0]:[9,0])),className:"site-label"});
-      m.bindPopup('<div class="pop"><h3>'+esc(s.name)+'</h3><div class="efg">'+s.g+" "+esc(G.name)+" · "+esc(p.l)+
+      var m = L.marker([p.lat,dlon(p.lon)],{pmIgnore:true,keyboard:false,icon:L.divIcon({className:"num-wrap",
+        html:'<span class="num" style="background:'+G.color+'">'+s.no+"</span>",iconSize:[22,22],iconAnchor:[11,11],popupAnchor:[0,-10]})});
+      m.bindTooltip(p.l,{permanent:true,direction:p.dir||"right",offset:p.dir==="top"?[0,-12]:(p.dir==="bottom"?[0,12]:(p.dir==="left"?[-13,0]:[13,0])),className:"site-label"});
+      m.bindPopup('<div class="pop"><h3>'+s.no+". "+esc(s.name)+'</h3><div class="efg">'+s.g+" "+esc(G.name)+" · "+esc(p.l)+
         " ("+Math.abs(p.lat).toFixed(2)+"°"+(p.lat<0?"S":"N")+", "+Math.abs(p.lon).toFixed(2)+"°"+(p.lon<0?"W":"E")+", approx.)</div>"+detail(s)+"</div>",{maxWidth:320});
       return m.addTo(sitesLayer);
     });
     var b = document.createElement("button");
     b.type = "button"; b.className = "site";
-    b.innerHTML = esc(s.name)+"<small>"+esc(s.pts.map(function(p){return p.l;}).join(" · "))+"</small>";
+    b.innerHTML = '<span class="num" style="background:'+G.color+'">'+s.no+"</span>"+esc(s.name)+"<small>"+esc(s.pts.map(function(p){return p.l;}).join(" · "))+"</small>";
     b.addEventListener("click",function(){
       siteButtons.forEach(function(x){x.classList.remove("active");}); b.classList.add("active");
       if(markers.length>1) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.6),{maxZoom:5});
       else map.setView(markers[0].getLatLng(),Math.max(map.getZoom(),4));
       markers[0].openPopup();
     });
-    siteButtons.push(b); box.appendChild(b);
+    s._btn = b; siteButtons.push(b); box.appendChild(b);
   });
   listEl.appendChild(box);
 });
+
+// Table view of the same sites
+(function(){
+  var tv = document.getElementById("tableView"), tm = document.getElementById("tabMap"), tt = document.getElementById("tabTable"), mapEl = document.getElementById("map");
+  function show(which){
+    var isMap = which === "map";
+    mapEl.hidden = !isMap; tv.hidden = isMap;
+    tm.classList.toggle("on",isMap); tt.classList.toggle("on",!isMap);
+    tm.setAttribute("aria-pressed",String(isMap)); tt.setAttribute("aria-pressed",String(!isMap));
+    if(isMap) map.invalidateSize();
+  }
+  tm.addEventListener("click",function(){ show("map"); });
+  tt.addEventListener("click",function(){ show("table"); });
+  function links(ls){ return (ls||[]).map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join("<br>"); }
+  var h = "<table><thead><tr><th>No.</th><th>Proposed site</th><th>EFG</th><th>Data available</th><th>Expertise and data holders</th><th>Links</th></tr></thead><tbody>";
+  SECTIONS.forEach(function(sec){
+    h += '<tr class="sec"><td colspan="6"><span class="dot" style="display:inline-block;vertical-align:-1px;margin-right:8px;background:'+sec.color+'"></span>'+esc(sec.title)+
+      (sec.refs.length ? "<small>Global layers: "+links(sec.refs).replace(/<br>/g," · ")+"</small>" : "")+"</td></tr>";
+    SITES.filter(function(s){return s.sec===sec.id;}).forEach(function(s,i){
+      h += "<tr><td>"+(s.no ? '<span class="num" style="background:'+GROUPS[s.g].color+'">'+s.no+'</span><button type="button" class="go" data-site="'+SITES.indexOf(s)+'">Show on map</button>' : "")+"</td>"+
+        "<td><b>"+esc(s.name)+"</b>"+(s.pts.length ? '<span class="deck">'+esc(s.pts.map(function(p){return p.l;}).join(" · "))+"</span>" : '<span class="deck">Not on the map</span>')+"</td>"+
+        "<td>"+s.g+"</td><td>"+esc(s.data)+(s.deck ? '<span class="deck">Also in the meeting 2 deck: '+esc(s.deck)+"</span>" : "")+"</td>"+
+        "<td>"+esc(s.people)+"</td><td>"+links(s.links)+"</td></tr>";
+    });
+  });
+  tv.innerHTML = h+"</tbody></table>";
+  tv.addEventListener("click",function(e){
+    var b = e.target.closest(".go"); if(!b) return;
+    show("map"); var s = SITES[+b.getAttribute("data-site")]; if(s && s._btn) s._btn.click();
+  });
+})();
 
 // Legend and cursor position
 var legend = L.control({position:"bottomleft"});
 legend.onAdd = function(){
   var d = L.DomUtil.create("div","legend");
   d.innerHTML = ["M3.4","M3.7","M3.3"].map(function(k){return '<span><i class="dot" style="background:'+GROUPS[k].color+'"></i>'+k+" "+esc(GROUPS[k].name)+"</span>";}).join("")+
-    '<span><i style="width:14px;border-top:2px dashed '+tok("--drawn")+'"></i>Drawn unit or indicative extent</span>'+
-    '<span><i style="width:5px;height:5px;border-radius:50%;background:#ffd277;margin:0 4px"></i>Predicted seamount (brighter: summit shallower than 1,500 m)</span>'+
-    '<span><i style="width:7px;height:7px;border-radius:50%;background:#ff9d91;margin:0 3px"></i>Vent field: confirmed (filled), inferred (hollow), inactive (grey)</span>'+
-    '<span><i style="width:14px;height:9px;background:#c3a8ff55;border:1px solid #c3a8ff"></i>ISA exploration contract area (ring marks small block clusters)</span>'+
-    '<span><i style="width:14px;height:9px;background:#6ee7a044;border:1px solid #6ee7a0"></i>ISA protected area (APEI)</span>'+
-    '<span><i style="width:14px;height:9px;background:#ffffff22;border:1px solid #ffffff77"></i>National waters (EEZ)</span>';
+    '<span data-l="lyrUnits"><i style="width:14px;border-top:2px dashed '+tok("--drawn")+'"></i>Drawn unit</span>'+
+    '<span data-l="lyrSmt"><i style="width:5px;height:5px;border-radius:50%;background:#7A4FBF;margin:0 4px"></i>Predicted seamount (stronger: summit shallower than 1,500 m)</span>'+
+    '<span data-l="lyrVents"><i style="width:7px;height:7px;border-radius:50%;background:#D6336C;margin:0 3px"></i>Vent field: confirmed (filled), inferred (hollow), inactive (grey)</span>'+
+    '<span data-l="lyrContracts"><i style="width:14px;height:9px;background:#9A6A0040;border:1px solid #9A6A00"></i>ISA exploration contract area (ring marks small block clusters)</span>'+
+    '<span data-l="lyrApei"><i style="width:14px;height:9px;background:#1E8E5A33;border:1px solid #1E8E5A"></i>ISA protected area (APEI)</span>'+
+    '<span data-l="lyrEez"><i style="width:14px;height:9px;background:#00183a12;border:1px solid #00183a66"></i>National waters (EEZ)</span>';
   return d;
 };
 legend.addTo(map);
@@ -407,7 +469,7 @@ map.on("mousemove",function(e){
 
 // Drawn units
 var unitsLayer = L.featureGroup().addTo(map), units = [], unitList = document.getElementById("unitList"), KEY = "dsrle-units-v1", nextId = 1;
-var drawStyle = {color:tok("--drawn"),weight:2,dashArray:"6 4",fillColor:tok("--drawn"),fillOpacity:.12};
+var drawStyle = {color:tok("--drawn"),weight:2.2,dashArray:"6 4",fillColor:tok("--drawn"),fillOpacity:.07};
 map.pm.setGlobalOptions({layerGroup:unitsLayer,pathOptions:drawStyle,templineStyle:{color:tok("--drawn")},hintlineStyle:{color:tok("--drawn"),dashArray:"4 4"},snappable:true});
 map.pm.addControls({position:"topleft",drawMarker:false,drawCircle:false,drawCircleMarker:false,drawPolyline:false,drawText:false,
   drawRectangle:true,drawPolygon:true,editMode:true,dragMode:true,cutPolygon:false,removalMode:true,rotateMode:false});
@@ -456,6 +518,7 @@ function renderUnits(){
     meta.appendChild(a); meta.appendChild(right);
     d.appendChild(inp); d.appendChild(sel); d.appendChild(meta); unitList.appendChild(d);
   });
+  syncLegend();
   if(!units.length){ var p = document.createElement("p"); p.className = "empty"; p.textContent = "No units drawn yet."; unitList.appendChild(p); }
 }
 function dropUnit(layer){ units = units.filter(function(u){return u.layer !== layer;}); renderUnits(); save(); }
@@ -469,11 +532,12 @@ function polyFromRing(ring){ return L.polygon(ring.map(function(c){return [c[0],
   try{ stored = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if(stored && stored.features){
     stored.features.forEach(function(f){
+      if(STARTERS.some(function(st){ return st.name === f.properties.name; })) return;
       var r = f.geometry.coordinates[0].slice(0,-1).map(function(c){return [c[1],c[0]];});
       addUnit(polyFromRing(r),f.properties.name,f.properties.efg);
     });
   } else {
-    STARTERS.forEach(function(s){ addUnit(polyFromRing(s.ring),s.name,s.g); });
+
   }
   renderUnits();
 })();
@@ -498,7 +562,13 @@ document.getElementById("copyBtn").addEventListener("click",function(){
 })();
 
 // Layer toggles and user layers
-function toggle(id,layer){ document.getElementById(id).addEventListener("change",function(e){ if(e.target.checked) map.addLayer(layer); else map.removeLayer(layer); }); }
+function syncLegend(){
+  document.querySelectorAll(".legend [data-l]").forEach(function(el){
+    var cb = document.getElementById(el.getAttribute("data-l"));
+    el.style.display = (cb && cb.checked && (el.getAttribute("data-l") !== "lyrUnits" || units.length)) ? "" : "none";
+  });
+}
+function toggle(id,layer){ document.getElementById(id).addEventListener("change",function(e){ if(e.target.checked) map.addLayer(layer); else map.removeLayer(layer); syncLegend(); }); }
 toggle("lyrSites",sitesLayer); toggle("lyrEez",eezLayer); toggle("lyrSmt",smtLayer); toggle("lyrContracts",contractsLayer); toggle("lyrVents",ventsLayer); toggle("lyrApei",apeiLayer); toggle("lyrUnits",unitsLayer); toggle("lyrGrat",grat);
 
 var ctxColors = ["#8ecbff","#d6a5ff","#ffd08a","#b6f09c"], ctxN = 0;
