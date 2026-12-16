@@ -3,7 +3,7 @@
 Interactive map of candidate pilot sites for the IUCN Deep-Seabed Red List of Ecosystems feasibility study.
 Link to Google folder for reference material: https://drive.google.com/drive/folders/1uENeZAxQzS6W-g4kUsW1dMjfTsmNFdCa?usp=sharing 
 
-## Data sources
+## Interactive map data sources
 - Land: Natural Earth.
 - National waters: Flanders Marine Institute (2023), Maritime Boundaries Geodatabase v12, https://www.marineregions.org/ (CC BY). Simplified for display; no legal value. Please get the original data from marineregions.org.
 - Exploration contract areas and APEIs: International Seabed Authority.
