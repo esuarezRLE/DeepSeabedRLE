@@ -1,2 +1,13 @@
-# DeepSeabedRLE
-This feasibility study is the first step in testing whether the IUCN Red List of Ecosystems (RLE) can be applied to deep-seabed ecosystems. 
+# Deep-seabed RLE pilot sites map
+
+Interactive map of candidate pilot sites for the IUCN Deep-Seabed Red List of Ecosystems feasibility study.
+Open `index.html` through a web server (for example GitHub Pages). Opening the file directly from a folder will not load the data layers.
+
+## Data sources
+- Land: Natural Earth.
+- National waters: Flanders Marine Institute (2023), Maritime Boundaries Geodatabase v12, https://www.marineregions.org/ (CC BY). Simplified for display; no legal value. Please get the original data from marineregions.org.
+- Exploration contract areas and APEIs: International Seabed Authority.
+- Vent fields: Beaulieu & Szafranski (2020), InterRidge Vents Database v3.4, https://doi.org/10.1594/PANGAEA.917894 (CC BY-NC-SA 4.0).
+- Seamounts: Yesson et al. (2011), https://doi.org/10.1594/PANGAEA.757564 (CC BY 3.0).
+
+Site positions are approximate and for discussion only.

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep-seabed RLE pilot sites map</title>
+<meta name="claude:search" content="Interactive world map of the candidate pilot sites for the Deep-Seabed Red List of Ecosystems feasibility study, grouped by ecosystem functional group (seamounts, chemosynthetic ecosystems, abyssal plains). Viewers click sites for data and experts, draw and name candidate ecosystem unit polygons, and copy them as GeoJSON. Pacific-centred dark ocean map with a side panel.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: side panel (sites, layers, drawn units) + full-height Pacific-centred map. */
+:root{
+  --bg:#f6f8f9; --panel:#ffffff; --ink:#14252f; --muted:#5b6b75; --line:#dbe2e6; --accent:#0b6e8a;
+  --ocean:#10314d; --land:#42586a; --grat:#ffffff1f;
+  --seamount:#f2b134; --chemo:#ff7a6b; --abyssal:#7fe3c4; --drawn:#fff27a;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1a22;--panel:#15232d;--ink:#e6eef2;--muted:#9bb0bb;--line:#2a3b46;--accent:#5cc3de;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a22;--panel:#15232d;--ink:#e6eef2;--muted:#9bb0bb;--line:#2a3b46;--accent:#5cc3de;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:350px 1fr;height:100%}
+@media (max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:58vh auto;height:auto}.panel{order:2;max-height:none!important}#map{order:1}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;max-height:100vh;padding:18px 16px 24px;display:flex;flex-direction:column;gap:18px}
+.panel h1{font-size:18px;line-height:1.25;margin:0;font-weight:600;text-wrap:balance}
+.panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
+.lede{color:var(--muted);margin:6px 0 0}
+.note{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;padding:8px 10px;font-size:13px}
+.group{margin-bottom:10px}
+.group-head{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:2px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:1.5px solid #0b1a24}
+.site{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 8px 5px 19px;cursor:pointer}
+.site:hover,.site.active{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.site small{display:block;color:var(--muted)}
+.refs{font-size:12px;color:var(--muted);padding:0 8px 4px 19px}
+.panel a{color:var(--accent)}
+.nosite{padding:5px 8px 5px 19px}
+.nosite summary{cursor:pointer}
+.nosite summary small{display:block;color:var(--muted)}
+.nosite dl{margin:6px 0 0;font-size:13px}.nosite dt{font-weight:600;font-size:12px;margin-top:5px}.nosite dd{margin:0}
+.check{display:flex;gap:8px;align-items:center;padding:3px 0}
+.unit{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;margin-bottom:8px}
+.unit input,.unit select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.unit .meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.unit .meta button{background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--accent);color:var(--panel);border:0;border-radius:6px;padding:7px 11px;cursor:pointer;font-weight:500}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.empty,.status{color:var(--muted);font-size:13px}
+textarea{height:110px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-top:8px;resize:vertical}
+</style>
+<aside class="panel">
+  <header>
+    <h1>Deep-seabed Red List of Ecosystems: candidate pilot sites</h1>
+    <p class="lede">Task Force meeting 2, 17 December 2026. Sites, data, experts and links from the Suggested pilot sites input table.</p>
+  </header>
+  <div class="note">Site positions are approximate, placed from general knowledge for discussion. Please correct them. Dashed shapes are indicative extents, not proposed ecosystem units.</div>
+
+  <section>
+    <h2>Candidate sites</h2>
+    <div id="siteList"></div>
+  </section>
+
+  <section>
+    <h2>Layers</h2>
+    <div id="layerList">
+      <label class="check"><input type="checkbox" id="lyrSites" checked> Candidate sites</label>
+      <label class="check"><input type="checkbox" id="lyrUnits" checked> Drawn units</label>
+      <label class="check"><input type="checkbox" id="lyrEez" checked> National waters (EEZ, 200 NM)</label>
+      <label class="check"><input type="checkbox" id="lyrContracts" checked> ISA exploration contract areas (nodules, sulphides, crusts)</label>
+      <label class="check"><input type="checkbox" id="lyrApei" checked> ISA protected areas (APEIs), Clarion-Clipperton Zone</label>
+      <label class="check"><input type="checkbox" id="lyrSmt" checked> Predicted seamounts (Yesson et al. 2011)</label>
+      <label class="check"><input type="checkbox" id="lyrVents" checked> Known vent fields (InterRidge v3.4, 2020)</label>
+      <label class="check"><input type="checkbox" id="lyrGrat" checked> Graticule (30°)</label>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <label class="btn ghost" for="fileIn">Add a GeoJSON layer</label>
+      <input type="file" id="fileIn" accept=".geojson,.json,application/geo+json,application/json" hidden>
+    </div>
+    <p class="status" id="layerStatus">For example ISA contract areas, deep-sea provinces or EBSAs, exported as GeoJSON in WGS84.</p>
+  </section>
+
+  <section>
+    <h2>Layer sources</h2>
+    <p class="status" style="margin:0">Land: Natural Earth. National waters: Flanders Marine Institute (2023), Maritime Boundaries Geodatabase v12, <a href="https://www.marineregions.org/" target="_blank" rel="noopener">marineregions.org</a>, CC BY; simplified for display, some very small zones not shaded, no legal value. Contract areas and APEIs: International Seabed Authority shapefiles (nodules and sulphides dated October 2024, crusts February 2026), blocks merged per contract. Seamounts: Yesson et al. (2011), 33,452 seamounts predicted from 30 arc-second bathymetry, via UNEP-WCMC, CC BY 3.0; knolls not shown. Vent fields: Beaulieu &amp; Szafrański (2020), InterRidge Vents Database v3.4, PANGAEA, CC BY-NC-SA.</p>
+  </section>
+
+  <section>
+    <h2>Drawn units</h2>
+    <p class="empty" style="margin:0 0 8px">Use the polygon or rectangle tool on the map, then name the unit here. Shapes are kept in this browser only: copy the GeoJSON to share them.</p>
+    <div id="unitList"></div>
+    <div class="btns">
+      <button class="btn" id="copyBtn" type="button">Copy units as GeoJSON</button>
+      <button class="btn ghost" id="dlBtn" type="button" hidden>Download .geojson</button>
+    </div>
+    <p class="status" id="copyStatus" role="status"></p>
+    <textarea id="out" readonly aria-label="GeoJSON of drawn units" hidden></textarea>
+  </section>
+</aside>
+
+<style>
+#map{height:100%;min-height:320px;background:var(--ocean);font-family:var(--font)}
+.leaflet-container{font:13px/1.4 var(--font)}
+.ocean-label{color:#ffffff66;font-size:13px;letter-spacing:.25em;text-transform:uppercase;white-space:nowrap;pointer-events:none;text-align:center}
+.site-label{color:#fff;font-size:11.5px;font-weight:500;white-space:nowrap;text-shadow:0 0 3px #0b1a24,0 0 3px #0b1a24,0 0 2px #0b1a24;pointer-events:none}
+.leaflet-tooltip.site-label{background:none;border:0;box-shadow:none;padding:0}
+.leaflet-tooltip.site-label::before{display:none}
+.pop h3{margin:0 0 2px;font-size:14px}
+.pop .efg{font-size:12px;color:#5b6b75;margin-bottom:6px}
+.pop dl{margin:0}.pop dt{font-weight:600;font-size:12px;margin-top:5px}.pop dd{margin:0}
+.coords{background:#0b1a24cc;color:#fff;padding:3px 8px;border-radius:5px;font-size:12px;font-variant-numeric:tabular-nums}
+.legend{background:#0b1a24cc;color:#fff;padding:7px 10px;border-radius:6px;font-size:12px;display:grid;gap:3px}
+.legend span{display:flex;align-items:center;gap:7px}
+</style>
+<div id="map" role="application" aria-label="Map of candidate pilot sites"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
+<script>
+(function(){
+"use strict";
+var css = getComputedStyle(document.documentElement);
+function tok(n){ return css.getPropertyValue(n).trim(); }
+
+var GROUPS = {
+  "M3.4": {name:"Seamounts, ridges and plateaus", color:tok("--seamount")},
+  "M3.7": {name:"Chemosynthetic-based ecosystems", color:tok("--chemo")},
+  "M3.3": {name:"Abyssal plains", color:tok("--abyssal")},
+  "M3.2": {name:"Submarine canyons", color:"#c9a6ff"},
+  "M3.1": {name:"Continental and island slopes", color:"#9fb0ba"},
+  "M3.5": {name:"Deepwater biogenic beds", color:"#9fb0ba"}
+};
+var SECTIONS = [
+ {id:"sm", title:"M3.4 Seamounts, ridges and plateaus", color:GROUPS["M3.4"].color, refs:[
+   ["Global distribution of seamounts and knolls (SPREP)","https://pacific-data.sprep.org/dataset/global-distribution-seamounts-and-knolls"],
+   ["Scientific Data article (2026)","https://www.nature.com/articles/s41597-026-07241-z"]]},
+ {id:"ch", title:"M3.7 Chemosynthetic-based ecosystems", color:GROUPS["M3.7"].color, refs:[
+   ["InterRidge vents database v3.4 (PANGAEA)","https://doi.pangaea.de/10.1594/PANGAEA.917894"],
+   ["ISA DeepData maps","https://isa.org.jm/deepdata-database/maps/"],
+   ["UNEP-WCMC layer","https://data-gis.unep-wcmc.org/portal/home/item.html?id=c93a5c2629cc4ed0bba3520d6d288657"]]},
+ {id:"ab", title:"M3.3 Abyssal plains", color:GROUPS["M3.3"].color, refs:[]},
+ {id:"cn", title:"M3.2 Submarine canyons", color:GROUPS["M3.2"].color, refs:[]},
+ {id:"out", title:"Raised but outside the current shortlist", color:GROUPS["M3.1"].color, refs:[]}
+];
+
+// Sites from the "Suggested pilot sites" input table. Coordinates are approximate.
+var SITES = [
+ {sec:"sm", g:"M3.4", name:"Emperor Seamount chain (NW Pacific)",
+  data:"Spatial analysis of available data and model outputs in progress: fishing effort along the chain and coral/sponge habitat suitability. Target site of a new BBNJ ABMT project.",
+  people:"Se-Jong Ju (KIOST), offered to share the analysis. Cherisse Du Preez (DFO Canada). Data holders to consider: NPFC.",
+  links:[["2019 cruise (Schmidt Ocean Institute)","https://schmidtocean.org/cruise/deep-coral-diversity-emperor-seamounts2019/"],["Multibeam data","https://www.marine-geo.org/doi/10.26022/IEDA/329665"]],
+  pts:[{l:"Emperor Seamount chain", lat:41, lon:170.5}]},
+ {sec:"sm", g:"M3.4", name:"North Pacific seamount chains, assessed together",
+  data:"Marcus-Wake, Magellan, Marshall; Emperor-Hawaiian; Cobb-Eickelberg, SGaan Kinghlas-Bowie. Studied for decades; EBSA descriptions for every chain, VME reviews for some. NE Pacific: in-situ data going back ~60 years, predictive models, quantified coral and sponge habitat loss from repeat surveys. Seamount extent mappable from global bathymetry (areas, not points).",
+  people:"Jeff Drazen (Univ. Hawaii).",
+  deck:"Cherisse Du Preez; DFO, NOAA, Haida Nation, NPFC, ISA.",
+  links:[["Open Canada dataset","https://open.canada.ca/data/en/dataset/32215c2d-833e-40e0-b7f6-2e145312d674"]],
+  pts:[{l:"SGaan Kinghlas-Bowie", lat:53.30, lon:-135.65},{l:"Cobb-Eickelberg", lat:46.77, lon:-130.80},{l:"Hawaiian chain", lat:23.5, lon:-164, dir:"top"},{l:"Marcus-Wake", lat:20.5, lon:160, dir:"top"},{l:"Magellan", lat:17, lon:152.5, dir:"bottom"},{l:"Marshall", lat:10, lon:168}]},
+ {sec:"sm", g:"M3.4", name:"SW Pacific seamounts (Louisville Ridge, Lord Howe Rise)",
+  data:"Bottom-trawl impact data. Fishing pressure from Global Fishing Watch; RFMO bycatch data. Comparable seamount impact data exist in every ocean basin, so the approach could be replicated.",
+  people:"Lissette Victorero (DSCC / DOSI). Data holders to consider: SPRFMO, NIWA.",
+  links:[],
+  pts:[{l:"Louisville Ridge", lat:-38.5, lon:-167.5},{l:"Lord Howe Rise", lat:-30, lon:162}]},
+ {sec:"sm", g:"M3.4", name:"Azores / Mid-Atlantic Ridge seamounts",
+  data:"Long-term data for some areas; studies of future climate projections.",
+  people:"Beatriz Vinha (Oceano Azul Foundation). Ana Colaço (Univ. Azores).",
+  links:[["Azores seamount distribution","https://demo.georchestra.org/geonetwork/srv/api/records/2687a715-53f3-4bb1-aa1c-9a7f34ee7f29"]],
+  pts:[{l:"Azores seamounts", lat:38.55, lon:-29.04, dir:"top"}]},
+
+ {sec:"ch", g:"M3.7", name:"Mid-Atlantic Ridge vent fields (incl. Azores)",
+  data:"Data from exploration contractors and research cruises. Long-term observatory monitoring of biodiversity and functioning at a few vents (within MPAs).",
+  people:"Ana Colaço, Sabine Gollner (NIOZ), Se-Jong Ju, Beatriz Vinha. Elin Thomas, Julia Beneti (species Red List of vent endemics). Data holders to consider: EMSO-Azores observatory.",
+  links:[],
+  pts:[{l:"MAR vents (Lucky Strike)", lat:37.29, lon:-32.28}]},
+ {sec:"ch", g:"M3.7", name:"Indian Ocean ridge vents (e.g. Southwest Indian Ridge)",
+  data:"Contractor baseline data.",
+  people:"Se-Jong Ju, Elin Thomas.",
+  deck:"Slow-spreading ridge as a contrast; new data from a January cruise. Diva Amon.",
+  links:[],
+  pts:[{l:"SWIR vents (Longqi)", lat:-37.78, lon:49.65}]},
+ {sec:"ch", g:"M3.7", name:"East Pacific Rise vents",
+  data:"Fast-spreading ridge with no exploration contracts: a contrast in threats and dynamics.",
+  people:"Elin Thomas.",
+  links:[],
+  pts:[{l:"East Pacific Rise (9°50′N)", lat:9.83, lon:-104.29}]},
+ {sec:"ch", g:"M3.7", name:"South China Sea cold seeps",
+  data:"Well characterised; much recent research.",
+  people:"Elin Thomas.",
+  deck:"CliMetS (Pei-Yuan Qian).",
+  links:[],
+  pts:[{l:"Site F seep", lat:22.12, lon:119.29},{l:"Haima seep", lat:16.73, lon:110.46}]},
+ {sec:"ch", g:"M3.7", name:"Norwegian vents, seeps and mud volcanoes",
+  data:"Already assessed in the Norwegian national Red List of ecosystems, which allows comparison of national and pilot results.",
+  people:"Anne Helene Solberg Tandberg (Univ. Museum of Bergen).",
+  links:[["Norwegian Red List of ecosystems 2025","https://lister.artsdatabanken.no/naturtyper/2025"]],
+  pts:[{l:"Håkon Mosby mud volcano", lat:72.00, lon:14.73},{l:"Loki's Castle vents", lat:73.55, lon:8.15}]},
+ {sec:"ch", g:"M3.7", name:"NE Pacific cold seeps (Pacific Canada margin)",
+  data:"Widespread along the slope; overlap with slope and canyons; carbonate ridges tens of km long.",
+  people:"Cherisse Du Preez (DFO Canada).",
+  deck:"Long-term monitoring at Hydrate Ridge. Lisa Levin.",
+  links:[],
+  pts:[{l:"Pacific Canada margin seeps", lat:48.67, lon:-126.85, dir:"left"},{l:"Hydrate Ridge", lat:44.57, lon:-125.15, dir:"left"}]},
+
+ {sec:"ab", g:"M3.3", name:"Clarion-Clipperton Zone nodule fields",
+  data:"Possibly a sub-area, e.g. eastern or western CCZ. Extensive contractor baseline data (ISA DeepData); test-mining impact studies; APEIs. High faunal variability, few indicator taxa.",
+  people:"Muriel Rabone (NHM London), Jesse van der Grient and Sabine Gollner (NIOZ), Loïc Van Audenhaege (NOC), Jeff Drazen (Univ. Hawaii), Se-Jong Ju (KIOST). Agnes Wangui Muthumbi (soft-sediment meiofauna); Sergio Cambronero (Eastern Tropical North Pacific).",
+  deck:"Diva Amon.",
+  links:[["ISA DeepData","https://isa.org.jm/deepdata-database/"]],
+  pts:[{l:"Clarion-Clipperton Zone", lat:12.5, lon:-135}]},
+ {sec:"ab", g:"M3.3", name:"Porcupine Abyssal Plain (NE Atlantic)",
+  data:"Long-term observatory time series.",
+  people:"Suggested by Ana Colaço; Loïc Van Audenhaege (NOC). Data holder: NOC (PAP sustained observatory).",
+  links:[["PAP observatory outputs","https://projects.noc.ac.uk/pap/outputs"]],
+  pts:[{l:"Porcupine Abyssal Plain", lat:48.83, lon:-16.50}]},
+ {sec:"ab", g:"M3.3", name:"Station M (NE Pacific)",
+  data:"Long-term observatory time series. Access to the datasets not found yet.",
+  people:"Suggested by Ana Colaço. Data holder: MBARI.",
+  deck:"MBARI contact: Ken Smith.",
+  links:[["Station M (MBARI)","https://www.mbari.org/technology/station-m/"]],
+  pts:[{l:"Station M", lat:34.83, lon:-123.0}]},
+
+ {sec:"cn", g:"M3.2", name:"No specific site proposed",
+  data:"Examples: canyons off New Zealand and western North America; Pacific Canada; South Africa. Some canyons still fished. Forthcoming npj Biodiversity paper on canyons as climate refugia. South African canyons covered by national ecosystem mapping and assessments.",
+  people:"Paul Snelgrove (Memorial Univ.), Jeff Drazen. Luther Adams and Natasha Besseling (South African national assessments). Cherisse Du Preez.",
+  links:[], pts:[]},
+
+ {sec:"out", g:"M3.1", name:"North Atlantic continental slopes (M3.1)",
+  data:"Trawled since the 1960s–70s; considerably more data than for most shortlisted groups.",
+  people:"Jeff Drazen, Paul Snelgrove.",
+  links:[], pts:[]},
+ {sec:"out", g:"M3.5", name:"Deep-water biogenic habitats (M3.5)",
+  data:"Cold-water coral reefs, sponge aggregations. Threatened by trawling now; OSPAR assessments of extent, condition and threats; Mediterranean VME database (GFCM).",
+  people:"Ana Colaço, Pilar Marín.",
+  links:[], pts:[]}
+];
+
+// Indicative extents so large sites are not shown as a point only. Editable starting shapes.
+var STARTERS = [
+ {name:"Clarion-Clipperton Zone (indicative extent)", g:"M3.3", ring:[[5,-155],[20,-155],[20,-115],[5,-115]]},
+ {name:"Emperor Seamount chain (indicative extent)", g:"M3.4", ring:[[30,170],[52,166],[52,171],[30,175]]},
+ {name:"Louisville Ridge (indicative extent)", g:"M3.4", ring:[[-25,-176],[-38,-170.5],[-50,-141],[-48,-137.5],[-37,-166.5],[-25,-173]]}
+];
+
+// The map is Pacific-centred: longitudes west of 60°W are shown shifted by +360.
+function dlon(lon){ return lon < -60 ? lon + 360 : lon; }
+function nlon(x){ return ((x + 180) % 360 + 360) % 360 - 180; }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+var map = L.map("map",{worldCopyJump:false, minZoom:1, maxZoom:9, zoomSnap:0.25,
+  maxBounds:[[-85,-240],[85,470]], maxBoundsViscosity:0.8, attributionControl:true});
+map.attributionControl.setPrefix(false).addAttribution("Land: Natural Earth");
+map.fitBounds([[-58,-42],[74,285]]);
+
+map.createPane("land").style.zIndex = 250;
+map.createPane("context").style.zIndex = 300;
+var landRenderer = L.canvas({pane:"land"});
+
+// Graticule
+var grat = L.layerGroup().addTo(map), i;
+for(i=-240;i<=480;i+=30) L.polyline([[-85,i],[85,i]],{color:"#fff",weight:1,opacity:.1,interactive:false,pmIgnore:true}).addTo(grat);
+for(i=-60;i<=60;i+=30) L.polyline([[i,-240],[i,480]],{color:"#fff",weight:1,opacity:i===0?.25:.1,interactive:false,pmIgnore:true}).addTo(grat);
+
+// Land (own file, drawn three times so the map can be panned across the Pacific)
+fetch("land.json").then(function(r){return r.json();}).then(function(geom){
+  [-360,0,360].forEach(function(off){
+    L.geoJSON(geom,{renderer:landRenderer,pane:"land",interactive:false,pmIgnore:true,
+      coordsToLatLng:function(c){return L.latLng(c[1],c[0]+off);},
+      style:{stroke:false,fillColor:tok("--land"),fillOpacity:1}}).addTo(map);
+  });
+}).catch(function(){ document.getElementById("layerStatus").textContent="The coastline could not be loaded; sites and drawing still work."; });
+
+// Built-in context layers (own files)
+map.createPane("eez").style.zIndex = 240;
+map.getPane("land").style.pointerEvents = "none";
+var eezLayer = L.layerGroup().addTo(map), apeiLayer = L.layerGroup().addTo(map);
+function shifted(off){ return function(c){ return L.latLng(c[1],c[0]+off); }; }
+fetch("eez.json").then(function(r){return r.json();}).then(function(gj){
+  [0,360].forEach(function(off){
+    L.geoJSON(gj,{pane:"eez",pmIgnore:true,coordsToLatLng:shifted(off),
+      style:{stroke:false,fillColor:"#ffffff",fillOpacity:.07},
+      onEachFeature:function(f,ly){ ly.bindTooltip(String(f.properties.GEONAME||"EEZ"),{sticky:true,opacity:.9}); }}).addTo(eezLayer);
+  });
+}).catch(function(){});
+fetch("eezlines.json").then(function(r){return r.json();}).then(function(gj){
+  [0,360].forEach(function(off){
+    L.geoJSON(gj,{pane:"eez",pmIgnore:true,interactive:false,coordsToLatLng:shifted(off),
+      style:{color:"#ffffff",weight:.8,opacity:.45,fill:false}}).addTo(eezLayer);
+  });
+}).catch(function(){});
+fetch("apei.json").then(function(r){return r.json();}).then(function(gj){
+  L.geoJSON(gj,{pane:"context",pmIgnore:true,coordsToLatLng:function(c){return L.latLng(c[1],dlon(c[0]));},
+    style:{color:"#6ee7a0",weight:1.3,fillColor:"#6ee7a0",fillOpacity:.14},
+    onEachFeature:function(f,ly){ var p=f.properties; ly.bindTooltip(String(p.Remarks)+" · "+Number(p.AreaKM2).toLocaleString("en")+" km² · "+String(p.Status),{sticky:true,opacity:.9}); }}).addTo(apeiLayer);
+}).catch(function(){});
+var contractsLayer = L.layerGroup().addTo(map), MINERALS = {PMN:"polymetallic nodules",PMS:"polymetallic sulphides",CRFC:"cobalt-rich ferromanganese crusts"};
+fetch("contracts.json").then(function(r){return r.json();}).then(function(gj){
+  function tip(p){ return "<b>"+esc(p.ContractID)+"</b><br>"+esc(MINERALS[p.mineral]||p.mineral)+"<br>"+esc(p.AreaType)+" · "+esc(p.Status)+" · "+Number(p.AreaKM2).toLocaleString("en")+" km²"+(p.n>1?" in "+p.n+" blocks or parts":""); }
+  L.geoJSON(gj,{pane:"context",pmIgnore:true,coordsToLatLng:function(c){return L.latLng(c[1],dlon(c[0]));},
+    style:{color:"#c3a8ff",weight:1.2,fillColor:"#c3a8ff",fillOpacity:.22},
+    onEachFeature:function(f,ly){ ly.bindTooltip(tip(f.properties),{sticky:true,opacity:.95}); }}).addTo(contractsLayer);
+  gj.features.forEach(function(f){
+    var p = f.properties; if(p.mineral === "PMN") return;
+    L.circleMarker([p.cy,dlon(p.cx)],{pane:"context",pmIgnore:true,radius:5,weight:1.5,color:"#c3a8ff",fillColor:"#c3a8ff",fillOpacity:.15})
+      .bindTooltip(tip(p)+"<br>Blocks are small: zoom in to see them",{sticky:true,opacity:.95}).addTo(contractsLayer);
+  });
+}).catch(function(){});
+map.createPane("seamounts").style.zIndex = 260;
+map.getPane("seamounts").style.pointerEvents = "none";
+var smtLayer = L.layerGroup().addTo(map), smtRenderer = L.canvas({pane:"seamounts",padding:0.2});
+fetch("seamounts.json").then(function(r){return r.json();}).then(function(a){
+  for(var k=0;k<a.length;k+=3){
+    var shallow = a[k+2] < 1500;
+    L.circleMarker([a[k+1],dlon(a[k])],{renderer:smtRenderer,pane:"seamounts",interactive:false,pmIgnore:true,radius:shallow?1.3:1,
+      stroke:false,fillColor:shallow?"#ffd277":"#c79a4a",fillOpacity:shallow?0.6:0.28}).addTo(smtLayer);
+  }
+}).catch(function(){});
+var ventsLayer = L.layerGroup().addTo(map);
+fetch("vents.json").then(function(r){return r.json();}).then(function(rows){
+  rows.forEach(function(v){
+    var conf = v.a === "active, confirmed", inact = v.a === "inactive";
+    var m = L.circleMarker([v.lat,dlon(v.lon)],{pane:"context",pmIgnore:true,radius:2.6,weight:1,
+      color:inact?"#9fb0ba":"#ff9d91",fillColor:inact?"#9fb0ba":"#ff9d91",fillOpacity:conf?0.9:0.15});
+    m.bindTooltip("<b>"+esc(v.n)+"</b><br>"+esc(v.a)+" · "+esc(v.r)+"<br>"+esc(v.t)+(v.s&&v.s!=="NA"?", "+esc(v.s)+" mm/yr":"")+
+      (v.d&&v.d!=="NA"?"<br>Depth "+esc(v.d)+" m":"")+(v.j?"<br>Jurisdiction: "+esc(v.j):""),{sticky:true,opacity:.95});
+    m.addTo(ventsLayer);
+  });
+}).catch(function(){});
+map.attributionControl.addAttribution("Marine Regions v12").addAttribution("ISA").addAttribution("InterRidge v3.4").addAttribution("Yesson et al. 2011");
+
+[["Pacific Ocean",2,190],["Atlantic Ocean",22,-42],["Indian Ocean",-22,78],["Southern Ocean",-63,120],["Arctic Ocean",80,150]].forEach(function(o){
+  L.marker([o[1],o[2]],{interactive:false,pmIgnore:true,icon:L.divIcon({className:"ocean-label",html:o[0],iconSize:[200,18]})}).addTo(map);
+});
+
+// Sites
+function linkList(links){
+  if(!links || !links.length) return "";
+  return "<dt>Links</dt><dd>"+links.map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join(" · ")+"</dd>";
+}
+function detail(s){ return "<dl><dt>Data available</dt><dd>"+esc(s.data)+"</dd><dt>Expertise and data holders</dt><dd>"+esc(s.people)+"</dd>"+(s.deck?"<dt>Also in the meeting 2 deck</dt><dd>"+esc(s.deck)+"</dd>":"")+linkList(s.links)+"</dl>"; }
+var sitesLayer = L.layerGroup().addTo(map), siteButtons = [], listEl = document.getElementById("siteList");
+SECTIONS.forEach(function(sec){
+  var box = document.createElement("div");
+  box.className = "group";
+  box.innerHTML = '<div class="group-head"><span class="dot" style="background:'+sec.color+'"></span>'+esc(sec.title)+"</div>"+
+    (sec.refs.length ? '<div class="refs">Global layers: '+sec.refs.map(function(l){return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+"</a>";}).join(" · ")+"</div>" : "");
+  SITES.filter(function(s){return s.sec===sec.id;}).forEach(function(s){
+    var G = GROUPS[s.g];
+    if(!s.pts.length){
+      var d = document.createElement("details"); d.className = "nosite";
+      d.innerHTML = "<summary>"+esc(s.name)+"<small>Not on the map</small></summary>"+'<div class="pop">'+detail(s)+"</div>";
+      box.appendChild(d); return;
+    }
+    var markers = s.pts.map(function(p){
+      var m = L.circleMarker([p.lat,dlon(p.lon)],{radius:7,color:"#0b1a24",weight:1.5,fillColor:G.color,fillOpacity:1,pmIgnore:true});
+      m.bindTooltip(p.l,{permanent:true,direction:p.dir||"right",offset:p.dir==="top"?[0,-8]:(p.dir==="bottom"?[0,8]:(p.dir==="left"?[-9,0]:[9,0])),className:"site-label"});
+      m.bindPopup('<div class="pop"><h3>'+esc(s.name)+'</h3><div class="efg">'+s.g+" "+esc(G.name)+" · "+esc(p.l)+
+        " ("+Math.abs(p.lat).toFixed(2)+"°"+(p.lat<0?"S":"N")+", "+Math.abs(p.lon).toFixed(2)+"°"+(p.lon<0?"W":"E")+", approx.)</div>"+detail(s)+"</div>",{maxWidth:320});
+      return m.addTo(sitesLayer);
+    });
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "site";
+    b.innerHTML = esc(s.name)+"<small>"+esc(s.pts.map(function(p){return p.l;}).join(" · "))+"</small>";
+    b.addEventListener("click",function(){
+      siteButtons.forEach(function(x){x.classList.remove("active");}); b.classList.add("active");
+      if(markers.length>1) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.6),{maxZoom:5});
+      else map.setView(markers[0].getLatLng(),Math.max(map.getZoom(),4));
+      markers[0].openPopup();
+    });
+    siteButtons.push(b); box.appendChild(b);
+  });
+  listEl.appendChild(box);
+});
+
+// Legend and cursor position
+var legend = L.control({position:"bottomleft"});
+legend.onAdd = function(){
+  var d = L.DomUtil.create("div","legend");
+  d.innerHTML = ["M3.4","M3.7","M3.3"].map(function(k){return '<span><i class="dot" style="background:'+GROUPS[k].color+'"></i>'+k+" "+esc(GROUPS[k].name)+"</span>";}).join("")+
+    '<span><i style="width:14px;border-top:2px dashed '+tok("--drawn")+'"></i>Drawn unit or indicative extent</span>'+
+    '<span><i style="width:5px;height:5px;border-radius:50%;background:#ffd277;margin:0 4px"></i>Predicted seamount (brighter: summit shallower than 1,500 m)</span>'+
+    '<span><i style="width:7px;height:7px;border-radius:50%;background:#ff9d91;margin:0 3px"></i>Vent field: confirmed (filled), inferred (hollow), inactive (grey)</span>'+
+    '<span><i style="width:14px;height:9px;background:#c3a8ff55;border:1px solid #c3a8ff"></i>ISA exploration contract area (ring marks small block clusters)</span>'+
+    '<span><i style="width:14px;height:9px;background:#6ee7a044;border:1px solid #6ee7a0"></i>ISA protected area (APEI)</span>'+
+    '<span><i style="width:14px;height:9px;background:#ffffff22;border:1px solid #ffffff77"></i>National waters (EEZ)</span>';
+  return d;
+};
+legend.addTo(map);
+var coords = L.control({position:"bottomright"});
+coords.onAdd = function(){ var d = L.DomUtil.create("div","coords"); d.textContent = "Move over the map for coordinates"; this._d = d; return d; };
+coords.addTo(map);
+map.on("mousemove",function(e){
+  var la = e.latlng.lat, lo = nlon(e.latlng.lng);
+  coords._d.textContent = Math.abs(la).toFixed(2)+"°"+(la<0?"S":"N")+"  "+Math.abs(lo).toFixed(2)+"°"+(lo<0?"W":"E");
+});
+
+// Drawn units
+var unitsLayer = L.featureGroup().addTo(map), units = [], unitList = document.getElementById("unitList"), KEY = "dsrle-units-v1", nextId = 1;
+var drawStyle = {color:tok("--drawn"),weight:2,dashArray:"6 4",fillColor:tok("--drawn"),fillOpacity:.12};
+map.pm.setGlobalOptions({layerGroup:unitsLayer,pathOptions:drawStyle,templineStyle:{color:tok("--drawn")},hintlineStyle:{color:tok("--drawn"),dashArray:"4 4"},snappable:true});
+map.pm.addControls({position:"topleft",drawMarker:false,drawCircle:false,drawCircleMarker:false,drawPolyline:false,drawText:false,
+  drawRectangle:true,drawPolygon:true,editMode:true,dragMode:true,cutPolygon:false,removalMode:true,rotateMode:false});
+
+function ringOf(layer){ var ll = layer.getLatLngs(); return Array.isArray(ll[0]) ? ll[0] : ll; }
+function areaKm2(layer){
+  var r = ringOf(layer), n = r.length, s = 0, d = Math.PI/180, j, a, b;
+  if(n < 3) return 0;
+  for(j=0;j<n;j++){ a = r[j]; b = r[(j+1)%n]; s += (b.lng-a.lng)*d*(2+Math.sin(a.lat*d)+Math.sin(b.lat*d)); }
+  return Math.abs(s*6371.0088*6371.0088/2);
+}
+function fmtArea(k){ return k >= 1e6 ? (k/1e6).toFixed(2)+" million km²" : Math.round(k).toLocaleString("en")+" km²"; }
+function featureOf(u){
+  var ring = ringOf(u.layer).map(function(p){return [+nlon(p.lng).toFixed(4), +p.lat.toFixed(4)];});
+  ring.push(ring[0]);
+  return {type:"Feature",properties:{name:u.name,efg:u.g,efg_name:u.g?GROUPS[u.g].name:"",area_km2:Math.round(areaKm2(u.layer))},
+          geometry:{type:"Polygon",coordinates:[ring]}};
+}
+function collection(){ return {type:"FeatureCollection",features:units.map(featureOf)}; }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(collection())); }catch(e){} }
+
+function addUnit(layer,name,g){
+  var u = {id:nextId++,layer:layer,name:name||"",g:g||""};
+  units.push(u);
+  if(!unitsLayer.hasLayer(layer)) unitsLayer.addLayer(layer);
+  layer.on("pm:edit pm:dragend",function(){ renderUnits(); save(); });
+  layer.on("click",function(){ var el = document.getElementById("unit-name-"+u.id); if(el && !map.pm.globalRemovalModeEnabled()){ el.scrollIntoView({block:"nearest"}); el.focus(); } });
+  return u;
+}
+function renderUnits(){
+  unitList.textContent = "";
+  units.forEach(function(u){
+    var d = document.createElement("div"); d.className = "unit";
+    var inp = document.createElement("input"); inp.type = "text"; inp.id = "unit-name-"+u.id; inp.placeholder = "Unit name, e.g. Eastern CCZ nodule plain"; inp.value = u.name;
+    inp.setAttribute("aria-label","Unit name");
+    inp.addEventListener("input",function(){ u.name = inp.value; save(); });
+    var sel = document.createElement("select"); sel.id = "unit-efg-"+u.id; sel.setAttribute("aria-label","Ecosystem functional group");
+    sel.innerHTML = '<option value="">Ecosystem functional group…</option>'+Object.keys(GROUPS).map(function(k){return '<option value="'+k+'">'+k+" "+esc(GROUPS[k].name)+"</option>";}).join("");
+    sel.value = u.g;
+    sel.addEventListener("change",function(){ u.g = sel.value; save(); });
+    var meta = document.createElement("div"); meta.className = "meta";
+    var a = document.createElement("span"); a.textContent = fmtArea(areaKm2(u.layer));
+    var z = document.createElement("button"); z.type = "button"; z.textContent = "Zoom to"; z.addEventListener("click",function(){ map.fitBounds(u.layer.getBounds().pad(.3)); });
+    var x = document.createElement("button"); x.type = "button"; x.textContent = "Remove"; x.addEventListener("click",function(){ unitsLayer.removeLayer(u.layer); dropUnit(u.layer); });
+    var right = document.createElement("span"); right.style.display = "flex"; right.style.gap = "12px"; right.appendChild(z); right.appendChild(x);
+    meta.appendChild(a); meta.appendChild(right);
+    d.appendChild(inp); d.appendChild(sel); d.appendChild(meta); unitList.appendChild(d);
+  });
+  if(!units.length){ var p = document.createElement("p"); p.className = "empty"; p.textContent = "No units drawn yet."; unitList.appendChild(p); }
+}
+function dropUnit(layer){ units = units.filter(function(u){return u.layer !== layer;}); renderUnits(); save(); }
+
+map.on("pm:create",function(e){ var u = addUnit(e.layer,"",""); renderUnits(); save(); var el = document.getElementById("unit-name-"+u.id); if(el) el.focus(); });
+map.on("pm:remove",function(e){ dropUnit(e.layer); });
+
+function polyFromRing(ring){ return L.polygon(ring.map(function(c){return [c[0],dlon(c[1])];}),drawStyle); }
+(function restore(){
+  var stored = null;
+  try{ stored = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(stored && stored.features){
+    stored.features.forEach(function(f){
+      var r = f.geometry.coordinates[0].slice(0,-1).map(function(c){return [c[1],c[0]];});
+      addUnit(polyFromRing(r),f.properties.name,f.properties.efg);
+    });
+  } else {
+    STARTERS.forEach(function(s){ addUnit(polyFromRing(s.ring),s.name,s.g); });
+  }
+  renderUnits();
+})();
+
+// Copy and download
+var out = document.getElementById("out"), copyStatus = document.getElementById("copyStatus");
+document.getElementById("copyBtn").addEventListener("click",function(){
+  var txt = JSON.stringify(collection(),null,1);
+  out.value = txt; out.hidden = false;
+  var done = function(){ copyStatus.textContent = units.length+" unit(s) copied. Paste into an email or a .geojson file."; };
+  var fail = function(){ out.focus(); out.select(); copyStatus.textContent = "Copying was blocked. The text is selected below: press Ctrl+C or Cmd+C."; };
+  try{ navigator.clipboard.writeText(txt).then(done,fail); }catch(e){ fail(); }
+});
+(function(){
+  var b = document.getElementById("dlBtn"); b.hidden = false;
+  b.addEventListener("click",function(){
+    var blob = new Blob([JSON.stringify(collection(),null,1)],{type:"application/geo+json"}), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = "deep-seabed-rle-draft-units.geojson"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    copyStatus.textContent = "File downloaded. Send it by email to share your units.";
+  });
+})();
+
+// Layer toggles and user layers
+function toggle(id,layer){ document.getElementById(id).addEventListener("change",function(e){ if(e.target.checked) map.addLayer(layer); else map.removeLayer(layer); }); }
+toggle("lyrSites",sitesLayer); toggle("lyrEez",eezLayer); toggle("lyrSmt",smtLayer); toggle("lyrContracts",contractsLayer); toggle("lyrVents",ventsLayer); toggle("lyrApei",apeiLayer); toggle("lyrUnits",unitsLayer); toggle("lyrGrat",grat);
+
+var ctxColors = ["#8ecbff","#d6a5ff","#ffd08a","#b6f09c"], ctxN = 0;
+document.getElementById("fileIn").addEventListener("change",function(e){
+  var f = e.target.files[0], st = document.getElementById("layerStatus");
+  if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var gj;
+    try{ gj = JSON.parse(rd.result); }catch(err){ st.textContent = "That file is not valid JSON. Export the layer as GeoJSON (WGS84) and try again."; return; }
+    var color = ctxColors[ctxN++ % ctxColors.length], grp = L.layerGroup();
+    try{
+      [0,360].forEach(function(off){
+        L.geoJSON(gj,{pane:"context",pmIgnore:true,
+          coordsToLatLng:function(c){return L.latLng(c[1],c[0]+off);},
+          style:{color:color,weight:1.2,fillColor:color,fillOpacity:.15},
+          pointToLayer:function(ft,ll){return L.circleMarker(ll,{radius:3,color:color,weight:1,fillOpacity:.8,pane:"context",pmIgnore:true});},
+          onEachFeature:function(ft,ly){
+            var p = ft.properties||{}, keys = Object.keys(p).slice(0,8), div = document.createElement("div");
+            keys.forEach(function(k){ var r = document.createElement("div"); r.textContent = k+": "+p[k]; div.appendChild(r); });
+            if(keys.length) ly.bindPopup(div);
+          }}).addTo(grp);
+      });
+    }catch(err){ st.textContent = "That file is not GeoJSON this map can read. Export the layer as GeoJSON in WGS84."; return; }
+    grp.addTo(map);
+    var lab = document.createElement("label"); lab.className = "check";
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.id = "lyrUser"+ctxN;
+    cb.addEventListener("change",function(){ if(cb.checked) map.addLayer(grp); else map.removeLayer(grp); });
+    var sw = document.createElement("span"); sw.className = "dot"; sw.style.background = color;
+    var tx = document.createElement("span"); tx.textContent = f.name;
+    lab.appendChild(cb); lab.appendChild(sw); lab.appendChild(tx);
+    document.getElementById("layerList").appendChild(lab);
+    st.textContent = "Added "+f.name+". Added layers are visible to you only, until they are built into the map.";
+    e.target.value = "";
+  };
+  rd.readAsText(f);
+});
+})();
+</script>
+</body>
+</html>
